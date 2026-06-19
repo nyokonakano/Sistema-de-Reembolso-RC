@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, where, onSnapshot, orderBy } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, where, onSnapshot, orderBy, writeBatch } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 // CONFIGURACIÓN DE FIREBASE - REEMPLAZA CON TUS CREDENCIALES
 const firebaseConfig = {
@@ -24,12 +24,27 @@ window.currentUser = null;
 
 let isDropdownOpen = false;
 let tasas = [];
+let _tasaMap = new Map();
 let tasasSeleccionadas = new Set();
 let plantillasPersonalizadas = [];
 let tiposPlantilla = [];
 let plantillaEnEdicion = null;
 let periodos = [2024];
 let periodoActual = 2024;
+
+// Cache para evitar reprocesar la misma ruta
+let _rutaCache = '';
+let _rutaCacheResult = '';
+
+function debounce(fn, delay) {
+  let timer;
+  return function(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const renderTemplatesDebounced = debounce(renderizarTodasLasPlantillas, 200);
 
 // Esta función guarda cada acción importante en la colección 'auditLog' de Firestore.
 
@@ -245,18 +260,26 @@ async function cargarDatosFirebase() {
 
 // LISTENERS EN TIEMPO REAL
 function activarListenersRealTime() {
+    let _rafTasas, _rafPlantillas, _rafPeriodos, _rafTipos;
+
     // Listener para TASAS
     onSnapshot(collection(db, 'tasas'), (snapshot) => {
+    cancelAnimationFrame(_rafTasas);
+    _rafTasas = requestAnimationFrame(() => {
     tasas = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
     }));
+    _tasaMap = new Map(tasas.map(t => [t.id, t]));
     renderizarTasas();
     actualizarSuma();
+    });
     });
     
     // Listener para PLANTILLAS
     onSnapshot(collection(db, 'plantillas'), (snapshot) => {
+    cancelAnimationFrame(_rafPlantillas);
+    _rafPlantillas = requestAnimationFrame(() => {
         plantillasPersonalizadas = snapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data(),
@@ -272,9 +295,12 @@ function activarListenersRealTime() {
         
         renderizarTodasLasPlantillas();
     });
+    });
         
     // Listener para PERÍODOS
     onSnapshot(collection(db, 'periodos'), (snapshot) => {
+    cancelAnimationFrame(_rafPeriodos);
+    _rafPeriodos = requestAnimationFrame(() => {
     if (!snapshot.empty) {
         periodos = snapshot.docs[0].data().periodos || [new Date().getFullYear()];
         window.periodoDocId = snapshot.docs[0].id;
@@ -282,14 +308,18 @@ function activarListenersRealTime() {
         actualizarSelectPeriodo();
     }
     });
+    });
     
     // Listener para TIPOS
     onSnapshot(collection(db, 'tipos'), (snapshot) => {
+    cancelAnimationFrame(_rafTipos);
+    _rafTipos = requestAnimationFrame(() => {
     if (!snapshot.empty) {
         tiposPlantilla = snapshot.docs[0].data().tipos || ['reembolso', 'reenvio', 'waiver'];
         window.tiposDocId = snapshot.docs[0].id;
         actualizarSelectTipos();
     }
+    });
     });
 }
 
@@ -387,6 +417,7 @@ async function cargarTasas() {
         id: doc.id,
         ...doc.data()
     }));
+    _tasaMap = new Map(tasas.map(t => [t.id, t]));
     
     renderizarTasas();
 }
@@ -772,7 +803,7 @@ window.eliminarTipo = async function(tipo) {
 window.filtrarPlantillas = function() {
     filtrosBusqueda.plantillas = document.getElementById('searchPlantillas').value.toLowerCase();
     filtrosBusqueda.tipoPlantilla = document.getElementById('filtroTipoPlantilla').value;
-    renderizarTodasLasPlantillas();
+    renderTemplatesDebounced();
 };
 
 window.limpiarFiltrosPlantillas = function() {
@@ -783,26 +814,16 @@ window.limpiarFiltrosPlantillas = function() {
     renderizarTodasLasPlantillas();
 };
 
-window.filtrarTasas = function() {
+window.filtrarTasas = debounce(function() {
     filtrosBusqueda.tasas = document.getElementById('searchTasas').value.toLowerCase();
     renderizarTasas();
-};
+}, 200);
 
 // UI FUNCTIONS
 window.cambiarTab = function(tabName) {
-    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-    
-    // Buscar el botón de la pestaña y activarlo
-    const tabs = document.querySelectorAll('.tab');
-    tabs.forEach(tab => {
-    if (tab.textContent.toLowerCase().includes(tabName.toLowerCase()) || 
-        tab.onclick.toString().includes(tabName)) {
-        tab.classList.add('active');
-    }
-    });
-    
-    document.getElementById(`tab-${tabName}`).classList.add('active');
+    document.querySelectorAll('.tab, .tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.tab[onclick*="'${tabName}'"]`)?.classList.add('active');
+    document.getElementById(`tab-${tabName}`)?.classList.add('active');
 };
 
 window.cambiarPeriodo = function(periodo) {
@@ -866,7 +887,7 @@ function actualizarSuma() {
     
     let total = 0;
     tasasSeleccionadas.forEach(id => {
-    const tasa = tasas.find(t => t.id === id);
+    const tasa = _tasaMap.get(id);
     if (tasa) total += tasa.monto;
     });
 
@@ -1004,6 +1025,7 @@ function renderizarTasas() {
 
 // FUNCIÓN PARA PROCESAR RUTAS
 function procesarRuta(ruta) {
+    if (ruta === _rutaCache) return _rutaCacheResult;
     // Dividir por // para obtener los tramos
     let tramos = ruta.split('//').map(t => t.trim());
     
@@ -1043,7 +1065,9 @@ function procesarRuta(ruta) {
     }
     
     // Unir los tramos con //
-    return tramosUnificados.join(' // ');
+    _rutaCacheResult = tramosUnificados.join(' // ');
+    _rutaCache = ruta;
+    return _rutaCacheResult;
 }
 
 function actualizarPreviewRuta() {
@@ -1058,16 +1082,6 @@ function actualizarPreviewRuta() {
     const rutaProcesada = procesarRuta(rutaRaw);
     const rutaRawNormalizada = rutaRaw.toUpperCase().replace(/\s+/g, ' ');
     const rutaProcesadaNormalizada = rutaProcesada.replace(/\s+/g, ' ');
-    /*
-    if (rutaProcesadaNormalizada !== rutaRawNormalizada) {
-        preview.style.display = 'block';
-        preview.innerHTML = `<strong>Optimizado:</strong> ${rutaProcesada}`;
-        preview.style.color = '#38a169';
-        preview.style.background = '#f0fff4';
-        preview.style.border = '1px solid #c6f6d5';
-    } else {
-        preview.style.display = 'none';
-    }*/
 }
 
 // FUNCIÓN PARA LIMPIAR UN TRAMO DE RUTA
@@ -1092,55 +1106,6 @@ function limpiarTramo(tramo) {
     return aeropuertosSinDuplicados.join('-');
 }
 
-/*
-Ejemplos de Optimización
-
-| Entrada Original | Salida Optimizada | Explicación |
-|------------------|-------------------|-------------|
-| `LIM-MIA // MIA-LIM // CUN-LIM` | `LIM/MIA/LIM // CUN/LIM` | MIA conecta con LIM, pero CUN no conecta |
-| `LIM-BOG // BOG-MIA // MIA-LIM` | `LIM/BOG/MIA/LIM` | Todo conectado en una sola ruta |
-| `LIM-MIA // MIA-BOG // BOG-CUN` | `LIM/MIA/BOG/CUN` | Cadena completa conectada |
-| `LIM-MIA // CUN-BOG` | `LIM/MIA // CUN/BOG` | No hay conexión, se mantienen separadas |
-| `LIM-MIA // MIA-LIM // MIA-CUN` | `LIM/MIA/LIM // MIA/CUN` | Primera conexión se une, segunda no |
-| `lim-mia // mia-lim` | `LIM/MIA/LIM` | Todo en mayúsculas y conectado |
-
-Cómo Funciona la Lógica
-Entrada: LIM-MIA // MIA-LIM // CUN-LIM
-
-Paso 1: Dividir por "//"
-  → ["LIM-MIA", "MIA-LIM", "CUN-LIM"]
-
-Paso 2: Convertir cada segmento a array
-  → [["LIM", "MIA"], ["MIA", "LIM"], ["CUN", "LIM"]]
-
-Paso 3: Optimizar
-  - Inicio: rutaActual = ["LIM", "MIA"]
-  
-  - Procesar ["MIA", "LIM"]:
-    * Último de rutaActual = "MIA"
-    * Primero del nuevo = "MIA"
-    * Coinciden! → rutaActual = ["LIM", "MIA", "LIM"]
-  
-  - Procesar ["CUN", "LIM"]:
-    * Último de rutaActual = "LIM"
-    * Primero del nuevo = "CUN"
-    * No coinciden → Guardar "LIM/MIA/LIM", empezar nueva ["CUN", "LIM"]
-
-Paso 4:
-    - Formatea la ruta:
-        → Cambia / por - dentro de cada segmento
-
-    - Resultado dentro del sistema:
-        → ["LIM/MIA/LIM", "CUN/LIM"]
-
-    -- Emplea la función limpiarTramo para el formato final --
-
-Paso 5: Resultado final
-  → "LIM-MIA-LIM // CUN-LIM"
-*/
-
-
-
 window.generarCE2 = function() {
     let numero;
     do {
@@ -1148,7 +1113,8 @@ window.generarCE2 = function() {
     } while (numero.toString().startsWith('2'));
     
     document.getElementById('ce2Input').value = numero;
-    renderizarTodasLasPlantillas();
+    _rutaCache = '';
+    renderTemplatesDebounced();
 };
 
 window.toggleDropdown = function() {
@@ -1167,7 +1133,7 @@ window.toggleDropdown = function() {
 };
 
 window.copiarPlantilla = async function(plantilla) {
-    await registrarAudit('copy', `Copió plantilla: "${plantilla.nombre}"`);  
+    registrarAudit('copy', `Copió plantilla: "${plantilla.nombre}"`);  
 
     const ruta = document.getElementById('rutaInput').value.trim() || 'LIM';
     const ce2 = document.getElementById('ce2Input').value;
@@ -1357,11 +1323,11 @@ function mostrarNotificacion(mensaje) {
 document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('rutaInput').addEventListener('input', function() {
     actualizarPreviewRuta();
-    renderizarTodasLasPlantillas();
+    renderTemplatesDebounced();
   });
 
-  document.getElementById('fechaInput').addEventListener('input', renderizarTodasLasPlantillas);
-  document.getElementById('numeroRIInput').addEventListener('input', renderizarTodasLasPlantillas);
+  document.getElementById('fechaInput').addEventListener('input', renderTemplatesDebounced);
+  document.getElementById('numeroRIInput').addEventListener('input', renderTemplatesDebounced);
 
   document.getElementById('montoTasaInput').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') agregarTasa();
@@ -1473,20 +1439,17 @@ window.handleDragEnd = function(e) {
 
 async function guardarOrdenPlantillas() {
     try {
-        const batch = [];
+        const batch = writeBatch(db);
         plantillasPersonalizadas.forEach((plantilla, index) => {
             if (!plantilla.predeterminada && plantilla.id) {
-                batch.push(
-                    updateDoc(doc(db, 'plantillas', plantilla.id), {
-                        orden: index,
-                        lastModifiedBy: currentUser.email,
-                        lastModifiedAt: new Date()
-                    })
-                );
+                batch.update(doc(db, 'plantillas', plantilla.id), {
+                    orden: index,
+                    lastModifiedBy: currentUser.email,
+                    lastModifiedAt: new Date()
+                });
             }
         });
-        
-        await Promise.all(batch);
+        await batch.commit();
     } catch (error) {
         console.error('Error al guardar orden:', error);
         mostrarNotificacion('Error al guardar el orden');
@@ -1511,169 +1474,43 @@ document.addEventListener('keydown', function(e) {
 });
 
 function limpiarTodosCampos() {
-  // Guardar valores actuales para undo
-  camposGuardados = {
-    ruta: document.getElementById('rutaInput').value,
-    fecha: document.getElementById('fechaInput').value,
-    numeroRI: document.getElementById('numeroRIInput').value,
-    searchPlantillas: document.getElementById('searchPlantillas').value,
-    searchTasas: document.getElementById('searchTasas').value,
-    // Guardar calculadora
-    calculadoraGrupos: [],
-    // Guardar PE
-    peFare: document.getElementById('peFare')?.value || '',
-    peYR: document.getElementById('peYR')?.value || '',
-    peIGV: document.getElementById('peIGV')?.value || ''
-  };
-  
-  // Guardar grupos de calculadora
-  const grupos = document.querySelectorAll('.calc-grupo');
-  grupos.forEach(grupo => {
-    const id = grupo.getAttribute('data-grupo-calc');
-    const textarea = document.getElementById(`calcGrupo${id}`);
-    if (textarea) {
-      camposGuardados.calculadoraGrupos.push({
-        id: id,
-        valor: textarea.value
-      });
-    }
+  const ids = ['rutaInput','fechaInput','numeroRIInput','searchPlantillas','searchTasas'];
+  camposGuardados = {};
+  ids.forEach(id => camposGuardados[id] = document.getElementById(id)?.value || '');
+
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
   });
-  
-  // Crear overlay de limpieza
-  const overlay = document.createElement('div');
-  overlay.className = 'cleaning-overlay';
-  overlay.innerHTML = `
-    <div class="cleaning-content-fast">
-      <div class="cleaning-icon-fast">🧹</div>
-      <div class="cleaning-text-fast">Limpiando todo el sistema...</div>
-      <div class="cleaning-progress-fast">
-        <div class="cleaning-bar-fast" id="cleaningBarFast"></div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  
-  // Animar aparición del overlay
-  setTimeout(() => overlay.classList.add('active'), 10);
-  
-  // Array de campos principales
-  const campos = ['rutaInput', 'fechaInput', 'numeroRIInput', 'searchPlantillas', 'searchTasas'];
-  
-  // Progreso animado
-  const bar = document.getElementById('cleaningBarFast');
-  let progreso = 0;
-  const progressInterval = setInterval(() => {
-    progreso += 10;
-    if (bar) bar.style.width = progreso + '%';
-    if (progreso >= 100) clearInterval(progressInterval);
-  }, 30);
-  
-  // Limpiar campos principales
-  campos.forEach((id, index) => {
-    setTimeout(() => {
-      const elemento = document.getElementById(id);
-      if (elemento) {
-        elemento.classList.add('clearing-flash');
-        
-        setTimeout(() => {
-          elemento.value = '';
-          elemento.classList.remove('clearing-flash');
-          elemento.dispatchEvent(new Event('input', { bubbles: true }));
-        }, 100);
-      }
-    }, index * 100);
+
+  document.querySelectorAll('.calc-grupo textarea').forEach(ta => { ta.value = ''; });
+  if (typeof calcularTotales === 'function') calcularTotales();
+
+  ['peFare','peYR'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
   });
-  
-  // Limpiar calculadora (todos los grupos)
-  setTimeout(() => {
-    const gruposCalc = document.querySelectorAll('.calc-grupo');
-    gruposCalc.forEach((grupo, index) => {
-      const id = grupo.getAttribute('data-grupo-calc');
-      const textarea = document.getElementById(`calcGrupo${id}`);
-      if (textarea) {
-        setTimeout(() => {
-          textarea.classList.add('clearing-flash');
-          setTimeout(() => {
-            textarea.value = '';
-            textarea.classList.remove('clearing-flash');
-            calcularTotales();
-          }, 100);
-        }, index * 80);
-      }
-    });
-  }, campos.length * 100 + 200);
-  
-  // Limpiar campos PE
-  setTimeout(() => {
-    const camposPE = ['peFare', 'peYR', 'peIGV'];
-    camposPE.forEach((id, index) => {
-      const elemento = document.getElementById(id);
-      if (elemento) {
-        setTimeout(() => {
-          elemento.classList.add('clearing-flash');
-          setTimeout(() => {
-            if (id === 'peIGV') {
-              elemento.value = '18'; // Resetear IGV a 18%
-            } else {
-              elemento.value = '';
-            }
-            elemento.classList.remove('clearing-flash');
-            if (typeof calcularPE === 'function') calcularPE();
-          }, 100);
-        }, index * 80);
-      }
-    });
-  }, campos.length * 100 + 400);
-  
-  // Generar CE2 y cerrar
-  setTimeout(() => {
-    document.querySelector('.cleaning-text-fast').textContent = '✓ ¡Todo limpio!';
-    document.querySelector('.cleaning-icon-fast').textContent = '✓';
-    
-    generarCE2();
-    
-    setTimeout(() => {
-      overlay.classList.remove('active');
-      setTimeout(() => {
-        overlay.remove();
-        mostrarNotificacionConUndo('🧹 Todo el sistema limpiado', deshacerLimpiezaCompleta);
-      }, 200);
-    }, 400);
-  }, 1500);
+  const igv = document.getElementById('peIGV');
+  if (igv) { igv.value = '18'; igv.dispatchEvent(new Event('input', { bubbles: true })); }
+
+  generarCE2();
+  mostrarNotificacionConUndo('🧹 Todo limpiado', deshacerLimpieza);
 }
 
-// Deshacer limpieza completa (incluyendo calculadora y PE)
 function mostrarNotificacionConUndo(mensaje, undoCallback) {
   const toast = document.getElementById('toast');
-  toast.innerHTML = `
-    <span>${mensaje}</span>
-    <button class="undo-btn" id="undoActionBtn">↩️ Deshacer</button>
-  `;
+  toast.innerHTML = `<span>${mensaje}</span><button class="undo-btn" id="undoActionBtn">↩️ Deshacer</button>`;
   toast.classList.add('show', 'with-undo');
-
-  document.getElementById('undoActionBtn').addEventListener('click', function() {
-    undoCallback();
-    toast.classList.remove('show', 'with-undo');
-    toast.innerHTML = 'Texto copiado';
-  });
-
+  document.getElementById('undoActionBtn').onclick = () => { undoCallback(); toast.classList.remove('show', 'with-undo'); };
   clearTimeout(window._undoTimer);
-  window._undoTimer = setTimeout(() => {
-    toast.classList.remove('show', 'with-undo');
-    toast.innerHTML = 'Texto copiado';
-  }, 5000);
+  window._undoTimer = setTimeout(() => { toast.classList.remove('show', 'with-undo'); }, 5000);
 }
 
 function deshacerLimpieza() {
-  document.getElementById('rutaInput').value = camposGuardados.ruta;
-  document.getElementById('fechaInput').value = camposGuardados.fecha;
-  document.getElementById('numeroRIInput').value = camposGuardados.numeroRI;
-  document.getElementById('searchPlantillas').value = camposGuardados.searchPlantillas;
-  document.getElementById('searchTasas').value = camposGuardados.searchTasas;
-  
-  renderizarTodasLasPlantillas();
-  filtrarTasas();
-  
+  ['rutaInput','fechaInput','numeroRIInput','searchPlantillas','searchTasas'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && camposGuardados[id] !== undefined) { el.value = camposGuardados[id]; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
   mostrarNotificacion('↩️ Cambios revertidos');
 }
 
@@ -1730,17 +1567,12 @@ window.cambiarTipoTasa = function(tipo) {
 window.validarRutaSoloTexto = function(input) {
   let valor = input.value;
   
-  // Permitir solo letras (A-Z, a-z), guiones (-), espacios, barras (/)
-  // Eliminar cualquier número o carácter especial
   valor = valor.replace(/[^A-Za-z\s\-\/]/g, '');
-  
-  // Convertir a mayúsculas automáticamente
   valor = valor.toUpperCase();
   
   input.value = valor;
   
-  // Renderizar plantillas
-  renderizarTodasLasPlantillas();
+  renderTemplatesDebounced();
 };
 
 window.toggleCamposTasa = function() {
@@ -1832,7 +1664,7 @@ window.agregarGrupoCalc = function() {
         <span style="color: #4a5568; font-weight: 500;">Total:</span>
         <span class="calc-subtotal-monto" id="calcSubtotal${contadorGruposCalc}">$0.00</span>
       </div>
-      <button class="calc-btn-copy-individual" onclick="copiarSubtotalCalc(${contadorGruposCalc})">
+      <button class="calc-btn-copy-individual" onclick="copiarSubtotalCalc(${contadorGruposCalc}, event)">
         Copiar
       </button>
     </div>
@@ -1921,13 +1753,12 @@ window.calcularTotales = function() {
 };
 
 // Copiar subtotal de un grupo específico
-window.copiarSubtotalCalc = function(grupoId) {
+window.copiarSubtotalCalc = function(grupoId, event) {
   const subtotalElement = document.getElementById(`calcSubtotal${grupoId}`);
   if (subtotalElement) {
     const subtotal = subtotalElement.textContent.replace('$', '');
     copiarTexto(subtotal);
     
-    // Feedback visual en el botón
     const btn = event.target;
     const textoOriginal = btn.textContent;
     btn.textContent = '✓ Copiado';
@@ -1970,13 +1801,11 @@ window.calcularPE = function() {
 };
 
 // Copiar resultado PE
-window.copiarPE = function() {
+window.copiarPE = function(event) {
   const resultado = document.getElementById('peResultado').textContent.replace('$', '');
   copiarTexto(resultado);
 
-  // FIX: usar closest('button') para siempre apuntar al botón, 
-  // no a un texto hijo del botón
-  const btn = (event.target).closest('button');
+  const btn = event.target.closest('button');
   if (!btn) return;
 
   const textoOriginal = btn.textContent;
@@ -1991,14 +1820,6 @@ window.copiarPE = function() {
   mostrarNotificacion('📊 PE copiado: $' + resultado);
 };
 
-// Inicializar PE con valores por defecto
-document.addEventListener('DOMContentLoaded', function() {
-  // Si el elemento existe, inicializar
-  const peIGV = document.getElementById('peIGV');
-  if (peIGV) {
-    calcularPE();
-  }
-});
 
 // Sistema de Feedback/Comentarios
 window.abrirModalFeedback = function() {
@@ -2215,10 +2036,14 @@ function iniciarNotificaciones(email) {
     orderBy('creadoAt', 'desc')
   );
 
+  let _rafNotifs;
   onSnapshot(q, (snap) => {
+    cancelAnimationFrame(_rafNotifs);
+    _rafNotifs = requestAnimationFrame(() => {
     const notifs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     actualizarBadgeNotif(notifs);
     renderNotificaciones(notifs);
+    });
   });
 }
 
@@ -2472,7 +2297,7 @@ window.formatearFecha = function(input) {
   }
 
   input.value = resultado;
-  renderizarTodasLasPlantillas();
+  renderTemplatesDebounced();
 };
 
 

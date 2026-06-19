@@ -67,7 +67,6 @@
                   <span style="font-size: 0.75rem; font-weight: normal; color: #718096; margin-left: 8px;">
                   </span>
                 </label>
-                <!--oninput="formatearRuta(this)" desactivado por el momento, añadir en el espacio vcacxio-->
                 <input 
                   type="text" 
                   id="rutaInput" 
@@ -113,20 +112,6 @@
                 >
               </div>
 
-              <!-- NUEVO: Campo dinámico para Número RI -->
-              <!--<div class="control-group" id="campoNumeroRIConfig" style="display: none;">
-                <label class="control-label">
-                  Número RI 
-                </label>
-                <input 
-                  type="text" 
-                  id="numeroRIGlobal" 
-                  class="control-input" 
-                  placeholder="1900..."
-                  oninput="renderizarTodasLasPlantillas()"
-                >
-              </div>-->
-
               <div class="control-group">
                 <label for="" class="control-label">Número RI</label>
                 <input 
@@ -134,7 +119,6 @@
                   id="numeroRIInput" 
                   class="control-input"
                   placeholder="1900..."
-                  oninput="renderizarTodasLasPlantillas()"
                   title="Número de Reembolso Indirecto"
                 >
               </div>
@@ -328,7 +312,7 @@
                   <span style="color: #4a5568; font-weight: 500;">Total:</span>
                   <span class="calc-subtotal-monto" id="calcSubtotal0">$0.00</span>
                 </div>
-                <button class="calc-btn-copy-individual" onclick="copiarSubtotalCalc(0)">
+                <button class="calc-btn-copy-individual" onclick="copiarSubtotalCalc(0, event)">
                   Copiar
                 </button>
               </div>
@@ -346,11 +330,6 @@
             </div>
             
             <div class="pe-body">
-              <!--<div class="pe-formula">
-                <span>Fórmula:</span>
-                <code>(Fare + YR) × IGV (18%)</code>
-              </div>-->
-
               <div class="pe-inputs">
                 <div class="pe-input-group">
                   <label class="pe-label">Fare</label>
@@ -585,24 +564,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
 
-        <!--<div class="license-section">
-          <h3>Dependencias de Terceros</h3>
-          <ul>
-            <li><strong>Firebase</strong> - Copyright © Google LLC - Apache License 2.0</li>
-            <li><strong>Google Fonts</strong> - SIL Open Font License 1.1</li>
-          </ul>
-        </div>
-
-        <div class="license-section">
-          <h3>Términos de Uso</h3>
-          <ul>
-            <li>Este sistema es de uso interno exclusivo de Continental Travel Service</li>
-            <li>Los datos procesados son confidenciales y propiedad de la empresa</li>
-            <li>Prohibida la redistribución sin autorización expresa</li>
-            <li>El código fuente está disponible bajo licencia MIT para el equipo de desarrollo</li>
-          </ul>
-        </div>-->
-
         <div class="license-section">
           <h3>Contacto</h3>
           <p>
@@ -695,12 +656,6 @@ SOFTWARE.</pre>
         Desarrollado para el equipo de Reembolsos
       </p>
       <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
-        <!--<p style="margin: 0 0 6px 0; font-size: 0.75rem; color: #a0aec0;">
-          <strong>Tecnologías utilizadas:</strong>
-        </p>
-        <p style="margin: 0 0 8px 0; font-size: 0.75rem;">
-          Firebase™ • Google Cloud Platform™ • JavaScript ES6+
-        </p>-->
         <p style="margin: 0; font-size: 0.7rem; color: #cbd5e0;">
           Este software está licenciado bajo <a href="#" onclick="mostrarLicencia(); return false;" style="color: #667eea; text-decoration: none;">MIT License</a>.
         </p>
