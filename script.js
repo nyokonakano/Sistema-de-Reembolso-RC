@@ -701,34 +701,27 @@ window.eliminarPlantillaPersonalizada = async function(id) {
 };
 
 window.guardarEdicionPlantilla = async function() {
-    const nombre = document.getElementById('nombrePlantillaInput').value.trim();
-    const contenido = document.getElementById('contenidoPlantillaInput').value.trim();
-    const tipo = document.getElementById('tipoPlantillaSelect').value;
+    if (!plantillaEnEdicion) return;
+
+    const nombre = document.getElementById('editNombrePlantilla').value.trim();
+    const contenido = document.getElementById('editContenidoPlantilla').value.trim();
+    const tipo = document.getElementById('editTipoPlantilla').value;
 
     if (!nombre || !contenido) {
         mostrarNotificacion('Por favor completa todos los campos');
         return;
     }
 
-    // Calcular el orden más alto actual
-    const maxOrden = plantillasPersonalizadas.length > 0 
-        ? Math.max(...plantillasPersonalizadas.map(p => p.orden !== undefined ? p.orden : 0))
-        : -1;
-
-    await addDoc(collection(db, 'plantillas'), {
+    await updateDoc(doc(db, 'plantillas', plantillaEnEdicion.id), {
         nombre: nombre,
         tipo: tipo,
-        contenido: contenido,
-        orden: maxOrden + 1,  // Asignar orden
-        createdBy: currentUser.email,
-        createdAt: new Date()
+        contenido: contenido
     });
 
-    await registrarAudit('edit', `Editó plantilla: "${plantillaEnEdicion?.nombre}"`);
+    await registrarAudit('edit', `Editó plantilla: "${plantillaEnEdicion.nombre}"`);
 
-    document.getElementById('nombrePlantillaInput').value = '';
-    document.getElementById('contenidoPlantillaInput').value = '';
-    mostrarNotificacion('Plantilla agregada correctamente ✓');
+    cerrarModalEditar();
+    mostrarNotificacion('Plantilla editada correctamente ✓');
     cambiarTab('plantillas');
 };
 
