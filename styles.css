@@ -146,6 +146,11 @@ body {
 .tabs {
     display: flex;
     gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: #f8fafc;
+    padding-top: 8px;
     margin-bottom: 24px;
     border-bottom: 2px solid #e2e8f0;
 }
