@@ -146,11 +146,6 @@ body {
 .tabs {
     display: flex;
     gap: 8px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background-color: #f8fafc;
-    padding-top: 8px;
     margin-bottom: 24px;
     border-bottom: 2px solid #e2e8f0;
 }
@@ -1842,3 +1837,183 @@ select.form-input {
 .btn-ver-comentario:hover {
   background: #bee3f8;
 }
+
+/* ===== Enterprise Flat / Compact SaaS ===== */
+:root{
+  --bg:#f8f9fa; --surface:#fff; --subtle:#f7fafc; --muted-bg:#edf2f7;
+  --border:#e2e8f0; --border-strong:#cbd5e0;
+  --text:#2d3748; --heading:#1a202c; --text-2:#4a5568; --text-3:#718096;
+  --primary:#3182ce; --primary-hover:#2c5282;
+  --success:#38a169; --success-dark:#276749; --danger:#e53e3e; --danger-hover:#c53030;
+  --radius:6px; --h:32px;
+}
+body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;padding:0}
+button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.container{max-width:1200px;padding:0 20px}
+
+/* Barra superior */
+.header{margin:0 0 4px;padding:10px 0;border-bottom:1px solid var(--border);text-align:left;gap:12px}
+.header h1{font-size:1.1rem;margin:0;color:var(--heading);letter-spacing:-.01em}
+.header p{font-size:.8rem}
+.user-info{background:none;border:0;padding:0;gap:8px}
+.user-email{font-size:.8rem}
+.admin-btn,.logout-btn{height:28px;display:inline-flex;align-items:center;padding:0 10px;border-radius:var(--radius);font-size:.8rem;font-weight:500}
+.admin-btn{background:var(--primary);color:#fff;text-decoration:none}
+.logout-btn{background:var(--surface);border:1px solid var(--border);color:var(--danger)}
+.logout-btn:hover{background:var(--danger);border-color:var(--danger);color:#fff}
+
+/* Pestañas */
+.tabs{gap:4px;margin-bottom:16px;border-bottom-width:1px}
+.tab{padding:9px 12px;font-size:.85rem;border-bottom-width:2px;bottom:-1px}
+
+/* Paneles */
+.main-grid,.left-column{gap:12px}
+.controls-panel,.tasas-panel,.toolbar,.pe-calculator,.calc-grupo,.calc-total-panel-info{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.controls-panel,.tasas-panel{padding:16px}
+.controls-title,.dropdown-title,.modal-title{font-size:.9rem;font-weight:600}
+.controls-title{margin-bottom:12px}
+.controls-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.control-group{gap:4px}
+.control-label,.pe-label{font-size:.75rem;font-weight:600;color:var(--text-2)}
+.inline-field{display:flex;gap:6px}
+.inline-field .control-input{flex:1;min-width:0}
+.route-preview{display:none;font-size:.75rem;color:var(--text-3);background:var(--subtle);padding:3px 8px;border-radius:4px}
+.toolbar{padding:8px;display:flex;flex-wrap:wrap;gap:8px}
+.toolbar .control-input{flex:1;min-width:200px}
+.toolbar select.form-input{min-width:160px}
+
+/* Campos */
+.control-input,.form-input,.auth-input{
+  height:var(--h);padding:0 10px;font-size:.85rem;color:var(--text);background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);width:100%}
+.toolbar select.form-input{width:auto}
+textarea.form-input{height:auto;padding:8px 10px;line-height:1.5}
+.pe-input,.pe-input-percent{height:30px;font-size:.85rem;padding:0 10px}
+.pe-input-wrapper{border-radius:var(--radius)}
+.pe-currency,.pe-percent{padding:0 10px;font-size:.8rem}
+
+/* Botones: planos, sin sombras ni desplazamientos */
+.generate-btn,.copy-btn,.add-btn,.copiar-suma-btn,.limpiar-seleccion-btn,.auth-btn,
+.pe-btn-copy,.calc-btn-copy-individual,.add-periodo-btn,.periodo-btn,.use-btn,.delete-btn{
+  min-height:var(--h);padding:0 12px;border-radius:var(--radius);font-size:.8rem;font-weight:600}
+.btn-neutral,.limpiar-seleccion-btn,.auth-btn.secondary{
+  background:var(--surface);border:1px solid var(--border);color:var(--text-2)}
+.btn-neutral:hover,.limpiar-seleccion-btn:hover,.auth-btn.secondary:hover{background:var(--muted-bg);color:var(--text)}
+.add-btn{width:auto;display:block;margin-left:auto;background:var(--success)}
+.add-btn:hover{background:var(--success-dark)}
+.add-periodo-btn{background:var(--surface);border:1px dashed var(--border-strong);color:var(--success-dark)}
+.add-periodo-btn:hover{background:var(--subtle);border-color:var(--success)}
+.calc-btn-copy-individual:hover,.pe-btn-copy:hover,.calc-btn-delete:hover,.modal-close-btn:hover,
+.modal-license-footer .btn-primary:hover{transform:none;box-shadow:none}
+
+/* Plantillas */
+.template-dropdown{margin:0}
+.dropdown-header{padding:10px 14px}
+.templates-grid{gap:12px;padding:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.template-card{padding:12px;border-radius:var(--radius);display:flex;flex-direction:column}
+.template-header{margin-bottom:8px;gap:8px}
+.template-title{font-size:.85rem;margin-bottom:2px}
+.template-type{padding:1px 6px;font-size:.7rem;font-weight:600}
+.template-actions{gap:4px}
+.template-actions button{padding:2px 6px;background:transparent;border:1px solid var(--border)}
+.template-content{flex:1;min-height:80px;padding:8px 10px;margin-bottom:8px;font-size:.78rem}
+.template-card.dragging,.template-card.drag-over{transform:none}
+.drag-handle{padding:0 2px;font-size:1rem}
+
+/* Tasas */
+.tasas-header{margin-bottom:12px}
+.periodo-badge{border-radius:4px;font-size:.7rem}
+.periodo-btn,.add-periodo-btn{min-height:28px}
+.tasas-type-toggle{display:inline-flex;gap:2px;padding:2px;margin-bottom:12px;border-radius:var(--radius);background:var(--muted-bg)}
+.type-toggle-btn{white-space:nowrap;padding:5px 12px;font-size:.8rem;border-radius:4px}
+.type-toggle-btn.active{background:var(--surface)}
+.tasas-panel .toolbar{border:0;padding:0;margin-bottom:12px}
+.add-tasa-form{padding:12px;margin-bottom:12px;border-radius:var(--radius)}
+.form-row{gap:8px;margin-bottom:8px}
+.checkbox-label-tasa{padding:6px 10px;gap:8px}
+.checkbox-label-tasa input[type="checkbox"]{width:15px;height:15px}
+.checkbox-label-tasa span{font-size:.8rem}
+.suma-total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-width:1px;padding:10px 14px;margin-bottom:12px;background:#ebf8ff}
+.suma-label{margin:0;font-size:.8rem}
+.suma-monto{font-size:1.3rem}
+.suma-actions{margin:0 0 0 auto;align-self:center}
+.tasas-list{gap:8px}
+.tasa-item,.tasa-item.no-reembolsable{padding:8px 10px;gap:8px;border-radius:var(--radius);background:var(--surface)}
+.tasa-item.no-reembolsable{background:#fff5f5;border-left:3px solid var(--danger)}
+.tasa-item.no-reembolsable .tasa-nombre{font-size:.85rem}
+.tasa-nombre{font-size:.83rem;margin-bottom:0}
+.tasa-monto{font-size:.9rem;color:var(--success-dark);font-variant-numeric:tabular-nums}
+.tasa-checkbox{width:15px;height:15px}
+.tasa-actions{gap:4px}
+.tasa-actions button,.tasa-actions .edit-template-btn{min-height:28px;padding:0 8px!important;background:var(--surface)!important;border:1px solid var(--border);color:var(--text-2)!important}
+.tasa-actions button:hover{background:var(--muted-bg)!important}
+.empty-state{padding:24px 16px}
+
+/* Calculadora */
+.panel-narrow{max-width:800px}
+.panel-medium{max-width:900px}
+.calc-hint{font-size:.8rem;color:var(--text-3);margin:-8px 0 12px}
+.calc-grupo{padding:12px;margin-bottom:8px}
+.calc-grupo:hover{box-shadow:none}
+.calc-grupo-header{margin-bottom:8px}
+.calc-textarea{padding:8px 10px;font-size:.83rem;border-radius:var(--radius)}
+.calc-subtotal-panel{margin-top:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.calc-subtotal-row{margin:0;gap:8px}
+.calc-subtotal-monto{font-size:1.05rem}
+.calc-btn-copy-individual{width:auto}
+.calc-btn-add{border-width:1px;padding:7px;margin-bottom:12px;font-size:.8rem}
+.pe-calculator{padding:12px;margin-bottom:12px}
+.pe-header{margin-bottom:10px;padding-bottom:8px}
+.pe-header h3{font-size:.9rem}
+.pe-inputs{grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pe-breakdown{padding:6px 10px;margin-bottom:10px}
+.pe-breakdown-row{padding:2px 0;font-size:.8rem}
+.pe-breakdown-row.pe-subtotal{margin:3px 0;padding:4px 0}
+.pe-result{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border-width:1px;background:#ebf8ff}
+.pe-result-value{font-size:1.4rem;margin:0}
+.pe-btn-copy{width:auto}
+.calc-total-panel-info{padding:10px 14px}
+.calc-total-general{font-size:1.05rem}
+
+/* Crear plantilla */
+.tipos-box{background:var(--subtle);border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:.8rem;color:var(--text-3)}
+.tipos-box strong{display:block;color:var(--text);margin-bottom:6px}
+.tipos-box .tipo-tags{margin:0 0 8px}
+.tipo-tag{border:1px solid var(--border);padding:4px 10px;font-size:.78rem;border-radius:var(--radius)}
+.tipo-tag.dashed{border-style:dashed;border-color:var(--border-strong)}
+
+/* Acceso, modales, avisos */
+.auth-container{margin:80px auto;padding:24px}
+.auth-title{font-size:1.1rem;margin-bottom:16px}
+.auth-input,.auth-btn{margin-bottom:8px}
+.modal,.modal-license,.modal-comentario{background:rgba(26,32,44,.5)}
+.modal-content,.modal-comentario-content,.modal-license-content{border:1px solid var(--border);border-radius:8px;box-shadow:none}
+.modal-content{padding:16px}
+.modal-header{margin-bottom:12px}
+.modal-license-header,.modal-license-body,.modal-license-footer{padding:12px 16px}
+.modal-license-header{border-bottom-width:1px}
+.modal-license-header h2{font-size:1rem}
+.modal-license-footer{border-top-width:1px}
+.toast{border-radius:var(--radius);font-size:.83rem;padding:8px 12px}
+
+/* Pie y botón de comentarios */
+.app-footer{margin-top:20px;padding:12px;border-top:1px solid var(--border);text-align:center;font-size:.75rem;color:var(--text-3)}
+.app-footer a{color:var(--primary);text-decoration:none}
+.comments-fab{position:fixed;bottom:16px;left:16px;z-index:999;width:40px;height:40px;border-radius:50%;
+  background:var(--primary);border:0;cursor:pointer;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
+.comments-fab:hover{background:var(--primary-hover)}
+
+@media (max-width:900px){ .controls-grid{grid-template-columns:1fr 1fr} }
+@media (max-width:768px){
+  body{padding:0}
+  .container{padding:0 12px}
+  .header{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .header h1{font-size:1rem}
+  .templates-grid{grid-template-columns:1fr}
+  .pe-inputs,.form-row{grid-template-columns:1fr!important}
+  .suma-actions{flex-direction:row}
+  .control-input,.form-input,.auth-input{font-size:16px} /* evita el zoom en iOS */
+}
+@media (max-width:520px){ .controls-grid{grid-template-columns:1fr} }

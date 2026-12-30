@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reembolsos RC - Continental Travel</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/styles.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
-  <link rel="stylesheet" href="tutorial/tutorial.css">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -40,7 +39,7 @@
       <span class="user-email" id="userEmail"></span>
       <!-- NUEVO: botón admin, oculto por defecto -->
       <a href="admin.html" id="adminPanelBtn" 
-        style="display:none; padding:6px 12px; background:#4f8ef7; color:white; border-radius:4px; font-size:0.85rem; text-decoration:none; font-weight:500;">
+        class="admin-btn" style="display:none;">
         🛡️ Admin
       </a>
       <button class="logout-btn" onclick="logout()">Salir</button>
@@ -64,8 +63,6 @@
               <div class="control-group">
                 <label class="control-label">
                   Ruta de Vuelo
-                  <span style="font-size: 0.75rem; font-weight: normal; color: #718096; margin-left: 8px;">
-                  </span>
                 </label>
                 <input 
                   type="text" 
@@ -77,18 +74,17 @@
                   oninput="validarRutaSoloTexto(this)"
                   
                 >
-                <div id="rutaPreview" style="font-size: 0.75rem; color: #718096; margin-top: 4px; min-height: 16px; padding: 4px 8px; background: #f7fafc; border-radius: 4px; display: none;"></div>
+                <div id="rutaPreview" class="route-preview" style="display: none;"></div>
               </div>
               <div class="control-group">
                 <label class="control-label">Número CE2</label>
-                <div style="display: flex; gap: 10px; align-items: center;">
+                <div class="inline-field">
                   <input 
                     type="text" 
                     id="ce2Input" 
                     class="control-input" 
                     placeholder="Número CE2"
                     maxlength="7"
-                    style="flex: 1;"
                     readonly
                     title="Número CE2"
                   >
@@ -126,24 +122,12 @@
           </div>
 
           <!-- Barra de búsqueda y filtros para plantillas -->
-          <div style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 12px;">
-            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-              <input 
-                type="text" 
-                id="searchPlantillas" 
-                class="control-input" 
-                placeholder="🔍 Buscar plantillas por nombre o contenido..."
-                style="flex: 1; min-width: 200px;"
-                oninput="filtrarPlantillas()"
-                title="Buscar Plantillas"
-              >
-              <select id="filtroTipoPlantilla" class="form-input" style="min-width: 150px;" onchange="filtrarPlantillas()">
-                <option value="">Todos los tipos</option>
-              </select>
-              <button class="generate-btn" onclick="limpiarFiltrosPlantillas()" style="background: #718096;" title="Limpiar Filtros">
-                🧹 Limpiar
-              </button>
-            </div>
+          <div class="toolbar">
+            <input type="text" id="searchPlantillas" class="control-input" placeholder="🔍 Buscar plantillas por nombre o contenido..." oninput="filtrarPlantillas()" title="Buscar Plantillas">
+            <select id="filtroTipoPlantilla" class="form-input" onchange="filtrarPlantillas()">
+              <option value="">Todos los tipos</option>
+            </select>
+            <button class="generate-btn btn-neutral" onclick="limpiarFiltrosPlantillas()" title="Limpiar Filtros">Limpiar</button>
           </div>
 
           <div class="template-dropdown">
@@ -185,7 +169,7 @@
             </div>
 
           <!--BARRA DE BUSQUEDA DE TASAS-->
-          <div style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 16px;">
+          <div class="toolbar">
             <input 
               type="text" 
               id="searchTasas" 
@@ -279,18 +263,14 @@
 
       <!-- TAB: Calculadora -->
       <div id="tab-calculadora" class="tab-content">
-        <div class="tasas-panel" style="max-width: 800px;">
+        <div class="tasas-panel panel-narrow">
           <div class="tasas-header">
             <div class="controls-title" style="margin: 0;">
               Calculadora de Tasas
             </div>
           </div>
 
-          <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 20px; margin-bottom: 20px;">
-            <p style="color: #718096; font-size: 0.9rem; margin: 0; text-align: center;">
-              Ingresar taxas a calcular
-            </p>
-          </div>
+          <p class="calc-hint">Ingresar taxas a calcular</p>
 
           <div id="gruposTasasCalc">
             <!-- Grupo inicial -->
@@ -426,7 +406,7 @@
 
       <!-- TAB: Crear Plantilla -->
       <div id="tab-crear" class="tab-content">
-        <div class="tasas-panel" style="max-width: 900px;">
+        <div class="tasas-panel panel-medium">
           <div class="tasas-header">
             <div class="controls-title" style="margin: 0;">Crear Nueva Plantilla</div>
           </div>
@@ -465,16 +445,12 @@
             </button>
           </div>
 
-          <div style="background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 16px; margin-top: 16px;">
-            <div style="font-weight: 600; color: #2d3748; margin-bottom: 8px;">Tipos de Plantilla Disponibles:</div>
-            <div class="tipo-tags" style="margin-bottom: 12px;">
-              <button class="tipo-tag" onclick="editarTipos()" style="background: #edf2f7; border: 1px dashed #cbd5e0;" title="Editar Tipos de Plantillas">
-                Editar Tipos
-              </button>
+          <div class="tipos-box">
+            <strong>Tipos de Plantilla Disponibles:</strong>
+            <div class="tipo-tags">
+              <button class="tipo-tag dashed" onclick="editarTipos()" title="Editar Tipos de Plantillas">Editar Tipos</button>
             </div>
-            <div style="font-size: 0.85rem; color: #718096;">
-              Haz clic en "Editar Tipos" para personalizar las categorías de plantillas
-            </div>
+            Haz clic en "Editar Tipos" para personalizar las categorías de plantillas
           </div>
         </div>
       </div>
@@ -644,52 +620,16 @@ SOFTWARE.</pre>
   </div>
 
   <!--Footer -->
-  <footer>
-    <div style="text-align: center; padding: 20px 12px; font-size: 0.85rem; color: #718096; border-top: 1px solid #e2e8f0;">
-      <p style="margin: 0 0 8px 0; font-weight: 500; color: #4a5568;">
-        Sistema de Reembolsos RC - Continental Travel
-      </p>
-      <p style="margin: 0 0 12px 0;">
-        &copy; 2025 Continental Travel Service. Todos los derechos reservados.
-      </p>
-      <p style="margin: 0 0 8px 0; font-size: 0.8rem;">
-        Desarrollado para el equipo de Reembolsos
-      </p>
-      <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
-        <p style="margin: 0; font-size: 0.7rem; color: #cbd5e0;">
-          Este software está licenciado bajo <a href="#" onclick="mostrarLicencia(); return false;" style="color: #667eea; text-decoration: none;">MIT License</a>.
-        </p>
-      </div>
-    </div>
+  <footer class="app-footer">
+    Sistema de Reembolsos RC · © 2025 Continental Travel Service ·
+    <a href="#" onclick="mostrarLicencia(); return false;">MIT License</a>
   </footer>
 
   <!--Botón flotante de comentarios-->
   <div style="position: fixed; bottom: 24px; right: 24px; z-index: 999;">
     <!-- Contenedor relativo para posicionar el badge sobre el botón -->
     <div style="position: relative; display: inline-block;">
-      <button 
-        onclick="abrirModalFeedback()"
-        style="position: fixed; 
-              bottom: 24px; 
-              left: 24px; 
-              z-index: 999;
-              background: #679dca;
-              border: none;
-              border-radius: 50%;
-              width: 48px;
-              height: 48px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              cursor: pointer;
-              box-shadow: 0 4px 14px rgba(103,157,202,0.5);
-              font-size: 1.3rem;
-              transition: transform 0.2s, box-shadow 0.2s;
-              " 
-        title="Enviar Feedback / Ver notificaciones"
-        onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 6px 18px rgba(103,157,202,0.6)'"
-        onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 14px rgba(103,157,202,0.5)'"
-      >
+      <button class="comments-fab" onclick="abrirModalFeedback()" title="Enviar Feedback / Ver notificaciones">
         💬
          <!-- Badge rojo con número de notificaciones no leídas -->
         <span id="notifBadge" style="
@@ -867,10 +807,8 @@ SOFTWARE.</pre>
   </div>
 
   <!-- Firebase SDKs -->
-  <script type="module" src="script.js"></script>
+  <script type="module" src="js/script.js"></script>
 
-  <!-- Tutorial Script -->
-  <script src="tutorial/tutorial.js"></script>
 </body>
 </html>
 

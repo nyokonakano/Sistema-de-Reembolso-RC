@@ -22,6 +22,17 @@ window.auth = auth;
 window.db = db;
 window.currentUser = null;
 
+// SEGURIDAD: todo texto de usuarios se escapa antes de insertarlo con innerHTML.
+function esc(valor) {
+  return String(valor ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// Para pasar un dato a un onclick="..." sin que pueda convertirse en código.
+function arg(valor) {
+  return esc(JSON.stringify(valor));
+}
+
 let isDropdownOpen = false;
 let tasas = [];
 let _tasaMap = new Map();
@@ -522,7 +533,7 @@ window.abrirModalEditarTasa = function(tasa) {
               id="editNombreTasa" 
               class="form-input" 
               placeholder="Nombre de la tasa"
-              value="${esNoReembolsable ? '' : tasa.nombre}"
+              value="${esNoReembolsable ? '' : esc(tasa.nombre)}"
             >
           </div>
           <div class="form-row" style="grid-template-columns: 1fr 1fr;">
@@ -532,10 +543,10 @@ window.abrirModalEditarTasa = function(tasa) {
               class="form-input" 
               placeholder="Monto ($)"
               step="0.01"
-              value="${esNoReembolsable ? '' : tasa.monto}"
+              value="${esNoReembolsable ? '' : esc(tasa.monto)}"
             >
             <select id="editPeriodoTasa" class="form-input">
-              ${periodos.map(p => `<option value="${p}" ${p === tasa.periodo ? 'selected' : ''}>${p}</option>`).join('')}
+              ${periodos.map(p => `<option value="${esc(p)}" ${p === tasa.periodo ? 'selected' : ''}>${esc(p)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -548,7 +559,7 @@ window.abrirModalEditarTasa = function(tasa) {
               id="editNombreTasaNoReembolsable" 
               class="form-input" 
               placeholder="Nombre de la tasa no reembolsable"
-              value="${esNoReembolsable ? tasa.nombre : ''}"
+              value="${esNoReembolsable ? esc(tasa.nombre) : ''}"
             >
           </div>
         </div>
@@ -560,9 +571,9 @@ window.abrirModalEditarTasa = function(tasa) {
             placeholder="Comentario u observación (opcional)..."
             rows="3"
             style="resize: vertical; font-family: inherit;"
-          >${tasa.comentario || ''}</textarea>
+          >${esc(tasa.comentario)}</textarea>
         </div>
-        <button class="add-btn" onclick="guardarEdicionTasa('${tasa.id}')">
+        <button class="add-btn" onclick="guardarEdicionTasa(${arg(tasa.id)})">
           Guardar Cambios
         </button>
       </div>
@@ -833,7 +844,7 @@ function renderizarBotonesPeriodo() {
     container.innerHTML = periodos.map(periodo => `
     <button 
         class="periodo-btn ${periodo === periodoActual ? 'active' : ''}" 
-        onclick="cambiarPeriodo(${periodo})"
+        onclick="cambiarPeriodo(${arg(periodo)})"
     >
         ${periodo}
     </button>
@@ -843,7 +854,7 @@ function renderizarBotonesPeriodo() {
 function actualizarSelectPeriodo() {
     const select = document.getElementById('periodoTasaInput');
     select.innerHTML = periodos.map(periodo => 
-    `<option value="${periodo}" ${periodo === periodoActual ? 'selected' : ''}>${periodo}</option>`
+    `<option value="${esc(periodo)}" ${periodo === periodoActual ? 'selected' : ''}>${esc(periodo)}</option>`
     ).join('');
 }
 
@@ -853,7 +864,7 @@ function actualizarSelectTipos() {
     const filtroSelect = document.getElementById('filtroTipoPlantilla');
     
     const options = tiposPlantilla.map(tipo => 
-        `<option value="${tipo}">${tipo.charAt(0).toUpperCase() + tipo.slice(1)}</option>`
+        `<option value="${esc(tipo)}">${esc(tipo.charAt(0).toUpperCase() + tipo.slice(1))}</option>`
     ).join('');
     
     select.innerHTML = options;
@@ -954,15 +965,15 @@ function renderizarTasas() {
         <div class="tasa-item no-reembolsable">
           <div class="tasa-info" style="flex: 1;">
             <div class="tasa-nombre">
-              ${tasa.nombre}
+              ${esc(tasa.nombre)}
               <span class="badge-no-reembolsable">NO REEMBOLSABLE</span>
             </div>
             ${tieneComentario ? `
               <div class="tasa-comentario">
                 <span class="tasa-comentario-icon">💬</span>
-                ${comentarioCorto}
+                ${esc(comentarioCorto)}
                 ${tasa.comentario.length > 50 ? `
-                  <button class="ver-comentario-btn" onclick='verComentarioCompleto(${JSON.stringify(tasa).replace(/'/g, "&apos;")})'>
+                  <button class="ver-comentario-btn" onclick='verComentarioCompleto(${arg(tasa)})'>
                     Ver más
                   </button>
                 ` : ''}
@@ -971,12 +982,12 @@ function renderizarTasas() {
           </div>
           <div class="tasa-actions">
             ${tieneComentario ? `
-              <button class="btn-ver-comentario" onclick='verComentarioCompleto(${JSON.stringify(tasa).replace(/'/g, "&apos;")})' title="Ver comentario">
+              <button class="btn-ver-comentario" onclick='verComentarioCompleto(${arg(tasa)})' title="Ver comentario">
                 💬
               </button>
             ` : ''}
-            <button class="edit-template-btn" onclick='abrirModalEditarTasa(${JSON.stringify(tasa).replace(/'/g, "&apos;")})' title="Editar">✏️</button>
-            <button class="delete-btn" onclick="eliminarTasa('${tasa.id}')">🗑️</button>
+            <button class="edit-template-btn" onclick='abrirModalEditarTasa(${arg(tasa)})' title="Editar">✏️</button>
+            <button class="delete-btn" onclick="eliminarTasa(${arg(tasa.id)})">🗑️</button>
           </div>
         </div>
       `;
@@ -988,17 +999,17 @@ function renderizarTasas() {
             type="checkbox" 
             class="tasa-checkbox" 
             ${tasasSeleccionadas.has(tasa.id) ? 'checked' : ''} 
-            onchange="toggleSeleccionTasa('${tasa.id}')"
+            onchange="toggleSeleccionTasa(${arg(tasa.id)})"
           >
           <div class="tasa-info">
-            <div class="tasa-nombre">${tasa.nombre}</div>
+            <div class="tasa-nombre">${esc(tasa.nombre)}</div>
             <div class="tasa-monto">$${tasa.monto.toFixed(2)}</div>
             ${tieneComentario ? `
               <div class="tasa-comentario">
                 <span class="tasa-comentario-icon">💬</span>
-                ${comentarioCorto}
+                ${esc(comentarioCorto)}
                 ${tasa.comentario.length > 50 ? `
-                  <button class="ver-comentario-btn" onclick='verComentarioCompleto(${JSON.stringify(tasa).replace(/'/g, "&apos;")})'>
+                  <button class="ver-comentario-btn" onclick='verComentarioCompleto(${arg(tasa)})'>
                     Ver más
                   </button>
                 ` : ''}
@@ -1006,9 +1017,9 @@ function renderizarTasas() {
             ` : ''}
           </div>
           <div class="tasa-actions">
-            <button class="use-btn" onclick='usarTasa(${JSON.stringify(tasa)})' title="Copiar monto">📄</button>
-            <button class="edit-template-btn" onclick='abrirModalEditarTasa(${JSON.stringify(tasa).replace(/'/g, "&apos;")})' title="Editar" style="padding: 6px 10px; background: #edf2f7; color: #4a5568;">✏️</button>
-            <button class="delete-btn" onclick="eliminarTasa('${tasa.id}')" title="Eliminar">🗑️</button>
+            <button class="use-btn" onclick='usarTasa(${arg(tasa)})' title="Copiar monto">📄</button>
+            <button class="edit-template-btn" onclick='abrirModalEditarTasa(${arg(tasa)})' title="Editar" style="padding: 6px 10px; background: #edf2f7; color: #4a5568;">✏️</button>
+            <button class="delete-btn" onclick="eliminarTasa(${arg(tasa.id)})" title="Eliminar">🗑️</button>
           </div>
         </div>
       `;
@@ -1197,28 +1208,28 @@ function renderizarTodasLasPlantillas() {
             <div class="template-card"
                 ${puedeEditar ? `
                 draggable="true"
-                ondragstart="handleDragStart(event, ${JSON.stringify(plantilla).replace(/"/g, '&quot;').replace(/'/g, '&apos;')})"
+                ondragstart="handleDragStart(event, ${arg(plantilla)})"
                 ondragover="handleDragOver(event)"
                 ondragenter="handleDragEnter(event)"
                 ondragleave="handleDragLeave(event)"
-                ondrop="handleDrop(event, ${JSON.stringify(plantilla).replace(/"/g, '&quot;').replace(/'/g, '&apos;')})"
+                ondrop="handleDrop(event, ${arg(plantilla)})"
                 ondragend="handleDragEnd(event)"
                 ` : ''}>
                 <div class="template-header">
                     ${puedeEditar ? '<span class="drag-handle" title="Arrastra para reordenar">⋮⋮</span>' : ''}
                     <div class="template-title-wrapper">
-                        <div class="template-title">${plantilla.nombre}</div>
-                        <span class="template-type ${tipoClass}">${(plantilla.tipo || 'reembolso').charAt(0).toUpperCase() + (plantilla.tipo || 'reembolso').slice(1)}</span>
+                        <div class="template-title">${esc(plantilla.nombre)}</div>
+                        <span class="template-type ${esc(tipoClass)}">${esc((plantilla.tipo || 'reembolso').charAt(0).toUpperCase() + (plantilla.tipo || 'reembolso').slice(1))}</span>
                     </div>
                     ${puedeEditar ? `
                         <div class="template-actions">
-                        <button class="edit-template-btn" onclick='abrirModalEditar(${JSON.stringify(plantilla).replace(/"/g, "&quot;").replace(/'/g, "&apos;")})'>✏️</button>
-                        <button class="delete-template-btn" onclick="eliminarPlantillaPersonalizada('${plantilla.id}')">🗑️</button>
+                        <button class="edit-template-btn" onclick='abrirModalEditar(${arg(plantilla)})'>✏️</button>
+                        <button class="delete-template-btn" onclick="eliminarPlantillaPersonalizada(${arg(plantilla.id)})">🗑️</button>
                         </div>
                     ` : ''}
                 </div>
-                <div class="template-content">${contenidoPreview}</div>
-                <button class="copy-btn" onclick='copiarPlantilla(${JSON.stringify(plantilla).replace(/"/g, "&quot;").replace(/'/g, "&apos;")})'>Copiar Plantilla</button>
+                <div class="template-content">${esc(contenidoPreview)}</div>
+                <button class="copy-btn" onclick='copiarPlantilla(${arg(plantilla)})'>Copiar Plantilla</button>
             </div>
         `;
     }).join('');
@@ -1239,8 +1250,8 @@ function renderizarListaPeriodos() {
     
     lista.innerHTML = periodos.map(periodo => `
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 4px;">
-        <span style="font-weight: 500; color: #2d3748;">${periodo}</span>
-        <button class="delete-btn" onclick="eliminarPeriodo(${periodo})" title="Eliminar Periodo">Eliminar</button>
+        <span style="font-weight: 500; color: #2d3748;">${esc(periodo)}</span>
+        <button class="delete-btn" onclick="eliminarPeriodo(${arg(periodo)})" title="Eliminar Periodo">Eliminar</button>
     </div>
     `).join('');
 }
@@ -1259,8 +1270,8 @@ function renderizarListaTipos() {
     
     lista.innerHTML = tiposPlantilla.map(tipo => `
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 4px;">
-        <span style="font-weight: 500; color: #2d3748;">${tipo.charAt(0).toUpperCase() + tipo.slice(1)}</span>
-        <button class="delete-btn" onclick="eliminarTipo('${tipo}')" title="Eliminar Tipo">Eliminar</button>
+        <span style="font-weight: 500; color: #2d3748;">${esc(tipo.charAt(0).toUpperCase() + tipo.slice(1))}</span>
+        <button class="delete-btn" onclick="eliminarTipo(${arg(tipo)})" title="Eliminar Tipo">Eliminar</button>
     </div>
     `).join('');
 }
@@ -1600,12 +1611,12 @@ window.verComentarioCompleto = function(tasa) {
     <div class="modal-comentario-content">
       <div class="modal-comentario-header">
         <div class="modal-comentario-title">
-          💬 Comentario: ${tasa.nombre}
+          💬 Comentario: ${esc(tasa.nombre)}
         </div>
         <button class="modal-close-btn" onclick="cerrarModalComentario()">×</button>
       </div>
       <div class="modal-comentario-body">
-        ${tasa.comentario}
+        ${esc(tasa.comentario)}
       </div>
     </div>
   `;
@@ -2069,7 +2080,7 @@ function renderNotificaciones(notifs) {
     const emoji = tipoEmoji[n.feedbackTipo] || '📋';
 
     return `
-      <div onclick="marcarLeida('${n.id}')" style="
+      <div onclick="marcarLeida(${arg(n.id)})" style="
         padding: 12px 14px;
         border-bottom: 1px solid #e2e8f0;
         cursor: pointer;
@@ -2082,11 +2093,11 @@ function renderNotificaciones(notifs) {
         <div style="font-size:1.1rem; flex-shrink:0; margin-top:1px;">${emoji}</div>
         <div style="flex:1; min-width:0;">
           <div style="font-weight:${leida ? '400' : '600'}; color:#2d3748; font-size:0.82rem; margin-bottom:3px;">
-            ${n.titulo || 'Notificación'}
+            ${esc(n.titulo || 'Notificación')}
             ${!leida ? '<span style="display:inline-block;width:7px;height:7px;background:#3182ce;border-radius:50%;margin-left:5px;vertical-align:middle;"></span>' : ''}
           </div>
           <div style="color:#4a5568; font-size:0.8rem; line-height:1.5;">
-            ${n.mensaje || ''}
+            ${esc(n.mensaje)}
           </div>
           <div style="color:#a0aec0; font-size:0.7rem; margin-top:4px;">${fecha}</div>
         </div>
@@ -2212,7 +2223,7 @@ async function cargarMisFeedbacks() {
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:1.1rem;">${emoji}</span>
-              <span style="font-weight:600; color:#2d3748; font-size:0.88rem; text-transform:capitalize;">${f.tipo || 'feedback'}</span>
+              <span style="font-weight:600; color:#2d3748; font-size:0.88rem; text-transform:capitalize;">${esc(f.tipo || 'feedback')}</span>
               <span style="font-size:0.72rem; color:#a0aec0;">${fecha}</span>
             </div>
             <span style="
@@ -2235,7 +2246,7 @@ async function cargarMisFeedbacks() {
             color: #4a5568;
             line-height: 1.5;
             margin-bottom: ${tieneNota ? '10px' : '0'};
-          ">${f.mensaje || ''}</div>
+          ">${esc(f.mensaje)}</div>
 
           ${tieneNota ? `
             <div style="
@@ -2250,7 +2261,7 @@ async function cargarMisFeedbacks() {
               <div style="font-weight:600; color:${cfg.color}; font-size:0.75rem; margin-bottom:5px;">
                 💬 Respuesta del administrador:
               </div>
-              ${f.adminNota}
+              ${esc(f.adminNota)}
             </div>
           ` : `
             <div style="font-size:0.75rem; color:#a0aec0; margin-top:8px; font-style:italic;">

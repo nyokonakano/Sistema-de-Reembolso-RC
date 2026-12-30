@@ -231,7 +231,7 @@ window.renderFeedback = function () {
           <span class="feedback-from">${escapeHtml(f.usuario || f.email || 'Anónimo')}</span>
           <span class="badge ${badgeEstado}">${labelEstado}</span>
           <span class="badge" style="background:var(--surface2);color:var(--text2);border-color:var(--border2)">
-            ${emoji} ${f.tipo || 'otro'}
+            ${emoji} ${escapeHtml(f.tipo || 'otro')}
           </span>
           <span class="feedback-date">${fecha}</span>
         </div>
@@ -239,7 +239,7 @@ window.renderFeedback = function () {
         ${f.imagen ? `
           <div style="margin: 10px 0;">
             <div style="font-size:0.75rem; color:var(--text3); margin-bottom:6px;">📎 Imagen adjunta:</div>
-            <img src="${f.imagen}" 
+            <img src="${escapeHtml(f.imagen)}" 
               style="max-width:100%; max-height:200px; border-radius:6px; border:1px solid var(--border); cursor:pointer; object-fit:contain;"
               onclick="verImagenCompleta('${f.id}')"
               title="Clic para ver completa"
@@ -270,7 +270,7 @@ window.verImagenCompleta = function(id) {
     justify-content:center; cursor:zoom-out;
   `;
   overlay.innerHTML = `
-    <img src="${f.imagen}" style="
+    <img src="${escapeHtml(f.imagen)}" style="
       max-width:90vw; max-height:90vh; 
       border-radius:8px; object-fit:contain;
     ">
